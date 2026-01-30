@@ -1,0 +1,10 @@
+{
+  "name": "akshare-plugin",
+  "version": "0.1.0",
+  "description": "Teaches Claude Code agents how to use AkShare for financial data retrieval and analysis",
+  "author": {
+    "name": "someblue",
+    "email": "someblue@example.com"
+  },
+  "keywords": ["akshare", "financial-data", "stocks", "python", "data-analysis"]
+}
