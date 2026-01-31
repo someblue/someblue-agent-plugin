@@ -1,0 +1,24 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "someblue-agent-plugins",
+  "version": "0.1.0",
+  "description": "A collection of Claude Code plugins for financial data analysis and agent development",
+  "owner": {
+    "name": "someblue",
+    "email": "someblue.szr@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "akshare-plugin",
+      "description": "Teaches Claude Code agents how to use AkShare for financial data retrieval and analysis",
+      "version": "0.1.0",
+      "author": {
+        "name": "someblue",
+        "email": "someblue.szr@gmail.com"
+      },
+      "source": "./akshare-plugin",
+      "category": "development",
+      "keywords": ["akshare", "financial-data", "stocks", "python", "data-analysis"]
+    }
+  ]
+}
