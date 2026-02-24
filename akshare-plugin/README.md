@@ -35,7 +35,7 @@ The skill teaches agents to use AkShare, which requires:
 
 ### Skills
 
-**akshare-dev-skill**: Activates automatically when agents work on financial data tasks. Provides:
+**akshare**: Activates automatically when agents work on financial data tasks. Provides:
 - When and how to use AkShare
 - Installation and setup procedures
 - API reference for common operations
@@ -65,7 +65,7 @@ akshare-plugin/
 ├── .claude-plugin/
 │   └── plugin.json          # Plugin manifest
 └── skills/
-    └── akshare-dev-skill/   # Main skill
+    └── akshare/   # Main skill
         ├── SKILL.md         # Core skill content
         ├── scripts/         # Helper utilities
         ├── references/      # Detailed API docs
