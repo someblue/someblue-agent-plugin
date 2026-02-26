@@ -1,0 +1,10 @@
+{
+  "name": "sub2api-plugin",
+  "version": "0.1.0",
+  "description": "Query and monitor Sub2API account usage, quota utilization, and rate limit status",
+  "author": {
+    "name": "someblue",
+    "email": "someblue.szr@gmail.com"
+  },
+  "keywords": ["sub2api", "account-usage", "quota", "rate-limit", "api-proxy"]
+}

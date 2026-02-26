@@ -19,6 +19,18 @@
       "source": "./akshare-plugin",
       "category": "development",
       "keywords": ["akshare", "financial-data", "stocks", "python", "data-analysis"]
+    },
+    {
+      "name": "sub2api-plugin",
+      "description": "Query and monitor Sub2API account usage, quota utilization, and rate limit status",
+      "version": "0.1.0",
+      "author": {
+        "name": "someblue",
+        "email": "someblue.szr@gmail.com"
+      },
+      "source": "./sub2api-plugin",
+      "category": "development",
+      "keywords": ["sub2api", "account-usage", "quota", "rate-limit", "api-proxy"]
     }
   ]
 }
