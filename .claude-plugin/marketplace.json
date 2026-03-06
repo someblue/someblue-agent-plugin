@@ -19,6 +19,30 @@
       "source": "./akshare-plugin",
       "category": "development",
       "keywords": ["akshare", "financial-data", "stocks", "python", "data-analysis"]
+    },
+    {
+      "name": "weibo-plugin",
+      "description": "Teaches Claude Code agents how to fetch and analyze public Weibo posts via m.weibo.cn mobile API",
+      "version": "0.1.0",
+      "author": {
+        "name": "someblue",
+        "email": "someblue.szr@gmail.com"
+      },
+      "source": "./weibo-plugin",
+      "category": "development",
+      "keywords": ["weibo", "social-media", "chinese-internet", "python", "data-retrieval"]
+    },
+    {
+      "name": "silver-data-fetch-plugin",
+      "description": "Fetch real-time and historical precious metal prices from the Shanghai Gold Exchange (SGE / 上海黄金交易所)",
+      "version": "0.1.0",
+      "author": {
+        "name": "someblue",
+        "email": "someblue.szr@gmail.com"
+      },
+      "source": "./silver-data-fetch-plugin",
+      "category": "development",
+      "keywords": ["sge", "gold", "silver", "precious-metals", "shanghai-gold-exchange", "benchmark-price"]
     }
   ]
 }
