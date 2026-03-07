@@ -7,16 +7,67 @@ description: "白银买入信号分析工具。综合 COMEX 白银库存变动�
 
 按顺序执行以下三个步骤，收集数据并分析各维度信号，最后综合给出结论。
 
+## 网络与代理配置
+
+COMEX 库存数据来自 CME 官网（`cmegroup.com`），从中国大陆网络直连可能超时。本 skill 支持通过反向代理中转访问。
+
+**代理发现优先级：**
+
+1. 检查环境变量 `CME_PROXY_URL`（格式如 `http://your-proxy:port`）
+2. 如果未设置，直接访问 CME 官网
+3. 如果直连失败（超时或连接被拒），询问用户是否有可用的反向代理地址，获取后通过代理重试
+
+**下载逻辑（伪代码）：**
+
+```
+CME_URL = "https://www.cmegroup.com/delivery_reports/Silver_stocks.xls"
+
+if 环境变量 CME_PROXY_URL 已设置:
+    下载地址 = f"{CME_PROXY_URL}/comex/Silver_stocks.xls"
+else:
+    下载地址 = CME_URL
+
+curl 下载 -> 如果失败:
+    询问用户: "CME 官网无法直连（可能是网络限制），是否有反向代理地址？
+              格式: http://host:port（代理需将 /comex/ 路径反代到 CME delivery_reports）"
+    用户提供代理地址后:
+        下载地址 = f"{用户提供的地址}/comex/Silver_stocks.xls"
+        通过代理重试
+```
+
+**用户自建代理参考：** 在海外 VPS 上用 nginx 反向代理即可，配置示例：
+
+```nginx
+server {
+    listen <port>;
+    proxy_buffer_size 16k;
+    proxy_buffers 4 16k;
+
+    location /comex/ {
+        proxy_pass https://www.cmegroup.com/delivery_reports/;
+        proxy_set_header Host www.cmegroup.com;
+        proxy_set_header User-Agent "Mozilla/5.0";
+        proxy_ssl_server_name on;
+    }
+}
+```
+
 ## 步骤一：COMEX 白银库存分析
 
 ### 数据获取
 
-从 CME 官网下载白银库存报告（XLS 格式），解析汇总行：
+从 CME 官网下载白银库存报告（XLS 格式），按上述代理逻辑选择下载地址：
 
 ```bash
+# 直连方式
 curl -s -L -o /tmp/Silver_stocks.xls \
   'https://www.cmegroup.com/delivery_reports/Silver_stocks.xls' \
-  -H 'User-Agent: Mozilla/5.0'
+  -H 'User-Agent: Mozilla/5.0' --connect-timeout 15 --max-time 30
+
+# 或通过反向代理（将 <PROXY> 替换为实际代理地址）
+curl -s -L -o /tmp/Silver_stocks.xls \
+  '<PROXY>/comex/Silver_stocks.xls' \
+  --connect-timeout 15 --max-time 30
 ```
 
 ```python
@@ -78,7 +129,7 @@ Adjustment 列中，TOTAL REGISTERED 的值为负表示 Registered 向 Eligible 
 
 ### 数据获取
 
-使用 AkShare 获取 COMEX 实时金银价格：
+使用 AkShare 获取 COMEX 实时金银价格（数据来源：新浪财经，国内可直连）：
 
 ```python
 import akshare as ak
@@ -133,16 +184,43 @@ curl -s 'https://www.sge.com.cn/' -H 'User-Agent: Mozilla/5.0' \
 
 **获取 USD/CNY 汇率：**
 
+按以下优先级尝试，使用第一个返回有效数据的来源：
+
+方案 1：新浪外汇行情接口（推荐，实时性最好）
+
+```python
+import subprocess
+
+result = subprocess.run(
+    ['curl', '-s', 'https://hq.sinajs.cn/?list=USDCNY',
+     '-H', 'Referer: https://finance.sina.com.cn/'],
+    capture_output=True)
+text = result.stdout.decode('gbk', errors='replace')
+parts = text.split(',')
+buy, sell = float(parts[1]), float(parts[2])
+rate = (buy + sell) / 2
+```
+
+注意：新浪接口返回 GBK 编码，必须用 `decode('gbk')` 解码。
+
+方案 2：AkShare `fx_spot_quote()`
+
 ```python
 import akshare as ak
+import math
 
 fx = ak.fx_spot_quote()
 usd_cny = fx.loc[fx['货币对'] == 'USD/CNY']
-rate = (float(usd_cny['买报价'].values[0]) + float(usd_cny['卖报价'].values[0])) / 2
-print(f'USD/CNY 中间价: {rate:.4f}')
+buy = float(usd_cny['买报价'].values[0])
+sell = float(usd_cny['卖报价'].values[0])
+if not math.isnan(buy) and not math.isnan(sell):
+    rate = (buy + sell) / 2
 ```
 
-备选方案（如 AkShare 不可用）：
+注意：该接口在部分网络环境下 USD/CNY 可能返回 NaN（底层新浪数据源问题），如遇到 NaN 需 fallback 到其他方案。
+
+方案 3：exchangerate-api（免费，无需 key，精度较低）
+
 ```bash
 curl -s 'https://api.exchangerate-api.com/v4/latest/USD' \
   | python3 -c "import sys,json; print(json.load(sys.stdin)['rates']['CNY'])"
@@ -211,5 +289,4 @@ print(f'上交所/COMEX 溢价: {premium:.2%}')
 2. **SGE 午盘价时效**：午盘价通常在北京时间 15:30 后可用。盘中请使用早盘价（11:30 后可用）。如果当日 SGE 休市，curl 返回的是最近一个交易日的数据。
 3. **SGE 需要 User-Agent**：不带 User-Agent 的 curl 可能被拒绝，始终加 `-H 'User-Agent: Mozilla/5.0'`。
 4. **COMEX 库存报告频率**：每个交易日更新，Activity Date 通常比 Report Date 晚一天。非交易日不更新。
-5. **汇率来源**：优先使用 `ak.fx_spot_quote()` 获取 USD/CNY 实时报价（返回买/卖报价，取中间值）。该接口来源稳定，无需 API key。
-6. **库存信号需结合趋势看**：单日的 Adjustment 或 Net Change 可能是噪声，连续多日的同方向变动更有参考价值。本 skill 只做当日快照分析，如需趋势分析需自行积累历史数据。
+5. **库存信号需结合趋势看**：单日的 Adjustment 或 Net Change 可能是噪声，连续多日的同方向变动更有参考价值。本 skill 只做当日快照分析，如需趋势分析需自行积累历史数据。
